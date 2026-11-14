@@ -1,11 +1,13 @@
 import axios from "axios";
 
-const BACKEND_URL = "your backend url";
+const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8080";
 
 export const login = async (email, password) => {
   try {
-    const url = `${BACKEND_URL}/user/login?email=${email}&password=${password}`;
-    const res = await axios.post(url);
+    const res = await axios.post(`${BACKEND_URL}/user/login`, {
+      email,
+      password,
+    });
     const data = res.data;
     // console.log(data);
     return data;
@@ -196,7 +198,7 @@ export const handleflightbooking = async (userId, flightId, seats, price) => {
 
 export const handlehotelbooking = async (userId, hotelId, rooms, price) => {
   try {
-    const url = `${BACKEND_URL}/booking/flight?userId=${userId}&hotelId=${hotelId}&rooms=${rooms}&price=${price}`;
+    const url = `${BACKEND_URL}/booking/hotel?userId=${userId}&hotelId=${hotelId}&rooms=${rooms}&price=${price}`;
     const res = await axios.post(url);
     const data = res.data;
     return data;

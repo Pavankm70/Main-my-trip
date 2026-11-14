@@ -24,6 +24,9 @@ public class BookingService {
     private HotelRepository hotelRepository;
 
     public Booking bookFlight(String userId,String flightId,int seats,double price){
+        if(seats <= 0){
+            throw new RuntimeException("Invalid number of seats");
+        }
         Optional<Users> usersOptional =userRepository.findById(userId);
         Optional<Flight> flightOptional =flightRepository.findById(flightId);
         if(usersOptional.isPresent() && flightOptional.isPresent()){
@@ -33,12 +36,13 @@ public class BookingService {
                 flight.setAvailableSeats(flight.getAvailableSeats()- seats);
                 flightRepository.save(flight);
 
+                double validatedPrice = price > 0 ? price : (flight.getPrice() * seats);
                 Booking booking=new Booking();
                 booking.setType("Flight");
                 booking.setBookingId(flightId);
                 booking.setDate(LocalDate.now().toString());
                 booking.setQuantity(seats);
-                booking.setTotalPrice(price);
+                booking.setTotalPrice(validatedPrice);
                 user.getBookings().add(booking);
                 userRepository.save(user);
                 return booking;
@@ -49,6 +53,9 @@ public class BookingService {
         throw new RuntimeException("User or flight not found");
     }
     public Booking bookhotel(String userId,String hotelId,int rooms,double price){
+        if(rooms <= 0){
+            throw new RuntimeException("Invalid number of rooms");
+        }
         Optional<Users> usersOptional =userRepository.findById(userId);
         Optional<Hotel> hotelOptional = hotelRepository.findById(hotelId);
         if(usersOptional.isPresent() && hotelOptional.isPresent()){
@@ -58,12 +65,13 @@ public class BookingService {
                 hotel.setAvailableRooms(hotel.getAvailableRooms()- rooms);
                 hotelRepository.save(hotel);
 
+                double validatedPrice = price > 0 ? price : (hotel.getPricePerNight() * rooms);
                 Booking booking=new Booking();
                 booking.setType("Hotel");
                 booking.setBookingId(hotelId);
                 booking.setDate(LocalDate.now().toString());
                 booking.setQuantity(rooms);
-                booking.setTotalPrice(price);
+                booking.setTotalPrice(validatedPrice);
                 user.getBookings().add(booking);
                 userRepository.save(user);
                 return booking;
@@ -71,7 +79,7 @@ public class BookingService {
                 throw new RuntimeException("Not enough rooms available");
             }
         }
-        throw new RuntimeException("User or flight not found");
+        throw new RuntimeException("User or hotel not found");
     }
 
 }

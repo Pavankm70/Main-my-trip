@@ -1,40 +1,100 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/pages/api-reference/create-next-app).
+# MakeMyTour - Full-Stack Travel Booking Platform (MakeMyTrip Clone)
 
-## Getting Started
+MakeMyTour is an enterprise-grade full-stack travel reservation platform inspired by MakeMyTrip. It features a decoupled client-server architecture with a **Spring Boot 3.4.1 (Java 17)** backend, **MongoDB** database, and a **Next.js 15 (React 19)** frontend with **Redux Toolkit** and **Tailwind CSS**.
 
-First, run the development server:
+---
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Architecture Overview
+
+```
+[ Next.js 15 / React 19 Frontend ]  <-- REST APIs (Axios) -->  [ Spring Boot 3.4.1 Backend ]  <-- Spring Data -->  [ MongoDB Database ]
+    Port: 3000                                                    Port: 8080                                           Port: 27017
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `pages/index.tsx`. The page auto-updates as you edit the file.
+## Prerequisites
 
-[API routes](https://nextjs.org/docs/pages/building-your-application/routing/api-routes) can be accessed on [http://localhost:3000/api/hello](http://localhost:3000/api/hello). This endpoint can be edited in `pages/api/hello.ts`.
+1. **Java Development Kit (JDK):** Version 17 or higher (Verified with OpenJDK 21 LTS).
+2. **Node.js & npm:** Node.js v18+ (Verified with Node.js v24.22.1 and npm 11.19.1).
+3. **MongoDB:** MongoDB Community Server (v6.x or v7.x) running locally on port 27017 or a MongoDB Atlas cloud cluster.
+4. **Apache Maven:** Bundled via `./mvnw` / `mvnw.cmd` wrapper.
 
-The `pages/api` directory is mapped to `/api/*`. Files in this directory are treated as [API routes](https://nextjs.org/docs/pages/building-your-application/routing/api-routes) instead of React pages.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/pages/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Quick Start Guide
 
-## Learn More
+### 1. Database Setup (MongoDB)
 
-To learn more about Next.js, take a look at the following resources:
+1. Ensure your MongoDB instance is running.
+   - **Local instance:** `mongodb://localhost:27017/makemytrip`
+   - **MongoDB Atlas:** Obtain your connection string from the Atlas dashboard.
+2. Configure environment variables or use the default local fallback:
+   - If using Atlas or a custom URI, copy `.env.example` to `.env` or export `MONGODB_URI`:
+     ```bash
+     export MONGODB_URI="mongodb+srv://<username>:<password>@cluster0.mongodb.net/makemytrip?retryWrites=true&w=majority"
+     ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn-pages-router) - an interactive Next.js tutorial.
+### 2. Backend Setup & Startup (Spring Boot)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Open a terminal and navigate to the root backend folder:
+   ```bash
+   cd make-my-trip-clone-springboot-main
+   ```
+2. Build the project:
+   ```powershell
+   .\mvnw.cmd clean compile
+   ```
+3. Run the Spring Boot application:
+   ```powershell
+   .\mvnw.cmd spring-boot:run
+   ```
+   *The backend will start on:* `http://localhost:8080`
+4. Verify backend health:
+   - Visit: `http://localhost:8080/`
+   - Expected output: `"✅ It's running on port 8080!"`
 
-## Deploy on Vercel
+### 3. Frontend Setup & Startup (Next.js)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. Open a new terminal and navigate to the frontend directory:
+   ```bash
+   cd make-my-trip-clone-springboot-main/makemytour
+   ```
+2. Install dependencies (honoring `package-lock.json`):
+   ```bash
+   npm ci
+   ```
+3. Start the Next.js development server:
+   ```bash
+   npm run dev
+   ```
+   *The frontend will start on:* `http://localhost:3000`
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/pages/building-your-application/deploying) for more details.
+---
+
+## API Documentation Summary
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/` | Health check |
+| `GET` | `/flight` | Fetch all available flights |
+| `GET` | `/hotel` | Fetch all available hotels |
+| `POST` | `/user/signup` | Register a new user |
+| `POST` | `/user/login` | Authenticate user credentials (JSON body) |
+| `GET` | `/user/email?email=...` | Fetch user profile by email |
+| `POST` | `/user/edit?id=...` | Update user profile details |
+| `POST` | `/booking/flight` | Book flight seats |
+| `POST` | `/booking/hotel` | Book hotel rooms |
+| `GET` | `/admin/users` | List all registered users (Admin) |
+| `POST` | `/admin/flight` | Add a new flight (Admin) |
+| `PUT` | `/admin/flight/{id}` | Update existing flight (Admin) |
+| `POST` | `/admin/hotel` | Add a new hotel (Admin) |
+| `PUT` | `/admin/hotel/{id}` | Update existing hotel (Admin) |
+
+---
+
+## Database Collections & Models
+
+- **`users`**: User credentials (BCrypt encrypted password), personal info, and embedded `bookings` array.
+- **`flight`**: Flight schedules, origin/destination cities, departure/arrival times, seat inventory, base fare.
+- **`hotels`**: Hotel details, location city, room inventory, price per night, amenities list.

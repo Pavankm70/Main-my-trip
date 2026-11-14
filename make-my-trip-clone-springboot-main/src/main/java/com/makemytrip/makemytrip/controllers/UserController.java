@@ -13,9 +13,31 @@ public class UserController {
     @Autowired
     private UserServices userServices;
 
+    public static class LoginRequest {
+        private String email;
+        private String password;
+
+        public String getEmail() { return email; }
+        public void setEmail(String email) { this.email = email; }
+        public String getPassword() { return password; }
+        public void setPassword(String password) { this.password = password; }
+    }
+
     @PostMapping("/login")
-    public Users login(@RequestParam String email,@RequestParam String password){
-        return userServices.login(email,password);
+    public ResponseEntity<Users> login(
+            @RequestBody(required = false) LoginRequest loginRequest,
+            @RequestParam(required = false) String email,
+            @RequestParam(required = false) String password) {
+        String resolvedEmail = loginRequest != null && loginRequest.getEmail() != null ? loginRequest.getEmail() : email;
+        String resolvedPassword = loginRequest != null && loginRequest.getPassword() != null ? loginRequest.getPassword() : password;
+        if (resolvedEmail == null || resolvedPassword == null) {
+            return ResponseEntity.badRequest().build();
+        }
+        Users user = userServices.login(resolvedEmail, resolvedPassword);
+        if (user != null) {
+            return ResponseEntity.ok(user);
+        }
+        return ResponseEntity.status(401).build();
     }
     @PostMapping("/signup")
     public ResponseEntity<Users> signup(@RequestBody Users user){
