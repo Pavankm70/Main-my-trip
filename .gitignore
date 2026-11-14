@@ -1,0 +1,10 @@
+# Root gitignore
+make-my-trip-clone-springboot-main_ORIGINAL_BACKUP/
+target/
+**/target/
+node_modules/
+**/node_modules/
+.next/
+**/.next/
+*.log
+.DS_Store
