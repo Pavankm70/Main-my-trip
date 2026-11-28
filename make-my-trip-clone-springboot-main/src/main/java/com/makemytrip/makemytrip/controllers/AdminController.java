@@ -9,11 +9,15 @@ import com.makemytrip.makemytrip.models.Hotel;
 import com.makemytrip.makemytrip.repositories.UserRepository;
 import com.makemytrip.makemytrip.repositories.FlightRepository;
 import com.makemytrip.makemytrip.repositories.HotelRepository;
+import com.makemytrip.makemytrip.models.RefundStatusUpdateRequest;
+import com.makemytrip.makemytrip.models.RefundSummaryDTO;
+import com.makemytrip.makemytrip.services.AuthSessionService;
+import com.makemytrip.makemytrip.services.BookingService;
 import java.util.List;
 import java.util.Optional;
 @RestController
 @RequestMapping("/admin")
-@CrossOrigin(origins = "*")
+@CrossOrigin(origins = {"http://localhost:3000", "http://127.0.0.1:3000"}, allowCredentials = "true")
 public class AdminController {
     @Autowired
     private UserRepository userRepository;
@@ -23,6 +27,12 @@ public class AdminController {
 
     @Autowired
     private FlightRepository flightRepository;
+
+    @Autowired
+    private BookingService bookingService;
+
+    @Autowired
+    private AuthSessionService authSessionService;
 
     @GetMapping("/users")
     public ResponseEntity<List<Users>> getallusers(){
@@ -69,6 +79,32 @@ public class AdminController {
             return ResponseEntity.ok(hotel);
             }
         return ResponseEntity.notFound().build();
+    }
+
+    @GetMapping("/refunds")
+    public ResponseEntity<List<RefundSummaryDTO>> getallrefunds(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestParam(required = false) String status) {
+        Users adminUser = authSessionService.authenticateAdmin(authHeader);
+        List<RefundSummaryDTO> refunds = bookingService.getAllRefundsForAdmin(adminUser.getId());
+        if (status != null && !status.trim().isEmpty()) {
+            refunds = refunds.stream()
+                    .filter(r -> status.trim().equalsIgnoreCase(r.getRefundStatus()))
+                    .toList();
+        }
+        return ResponseEntity.ok(refunds);
+    }
+
+    @PutMapping("/refunds/{refundId}/status")
+    public ResponseEntity<Users.Booking> updaterefundstatus(
+            @PathVariable String refundId,
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestBody RefundStatusUpdateRequest request) {
+        Users adminUser = authSessionService.authenticateAdmin(authHeader);
+        String status = request != null ? request.getStatus() : null;
+        String note = request != null ? request.getNote() : null;
+        Users.Booking updated = bookingService.updateRefundStatus(adminUser.getId(), refundId, status, note);
+        return ResponseEntity.ok(updated);
     }
 
 }

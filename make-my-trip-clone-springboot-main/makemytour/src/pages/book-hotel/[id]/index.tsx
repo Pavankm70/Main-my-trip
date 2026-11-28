@@ -38,6 +38,7 @@ import { useDispatch, useSelector } from "react-redux";
 import SignupDialog from "@/components/SignupDialog";
 import Loader from "@/components/Loader";
 import { setUser } from "@/store";
+import { ReviewSection } from "@/components/Reviews/ReviewSection";
 const BookHotelPage = () => {
   const [quantity, setQuantity] = useState(1);
   const router = useRouter();
@@ -465,6 +466,17 @@ const BookHotelPage = () => {
             </div>
           </div>
         </div>
+
+        {/* Verified Guest Reviews & Ratings System */}
+        {hotel && (
+          <div className="mt-8">
+            <ReviewSection
+              targetType="HOTEL"
+              targetId={hotel.id}
+              targetName={hotel.hotelName}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

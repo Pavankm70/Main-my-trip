@@ -1,11 +1,11 @@
 import { configureStore, createSlice } from "@reduxjs/toolkit";
 
-
 const saveusertolocalstorage = (user) => {
   if (typeof window !== "undefined" && localStorage) {
     localStorage.setItem("user", JSON.stringify(user));
   }
 };
+
 const initialState = {
   user: null,
 };
@@ -22,6 +22,8 @@ const userSlice = createSlice({
       state.user = null;
       if (typeof window !== "undefined" && localStorage) {
         localStorage.removeItem("user");
+        localStorage.removeItem("token");
+        localStorage.removeItem("authToken");
       }
     },
   },

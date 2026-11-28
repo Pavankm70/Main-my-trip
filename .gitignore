@@ -8,3 +8,18 @@ node_modules/
 **/.next/
 *.log
 .DS_Store
+
+# Environment and Secret Files (Strictly Ignored)
+.env
+.env.*
+*.env
+*.env.local
+*.env.development
+*.env.production
+!**/.env.example
+
+# Uploaded review images (ignore user uploads while keeping directory structure)
+uploads/*
+!uploads/**/.gitkeep
+**/uploads/*
+!**/uploads/**/.gitkeep

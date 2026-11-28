@@ -15,6 +15,8 @@ The audit was conducted strictly against the actual files in the workspace:
 - **Backend:** `make-my-trip-clone-springboot-main/src/` (Java 17, Spring Boot 3.4.1, Spring Data MongoDB)
 - **Frontend:** `make-my-trip-clone-springboot-main/makemytour/` (Next.js 15.1.4, React 19, TypeScript, Redux Toolkit, Tailwind CSS)
 
+
+
 ### Audit Highlights & Critical Baseline Findings:
 1. **Compilation Status:**
    - Backend source code (`14 Java source files + 1 test class`) compiles cleanly (`BUILD SUCCESS` with Maven 3.9.9 / OpenJDK 21 targeting Java 17).

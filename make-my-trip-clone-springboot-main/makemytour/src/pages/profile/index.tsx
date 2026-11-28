@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   User,
   Phone,
@@ -12,15 +12,33 @@ import {
   LogOut,
   Plane,
   Building2,
+  AlertTriangle,
 } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { useRouter } from "next/router";
 import { clearUser, setUser } from "@/store";
-import { editprofile } from "@/api";
+import { editprofile, getuserbyemail } from "@/api";
+import CancellationDialog from "@/components/CancellationDialog";
+import RefundTracker from "@/components/RefundTracker";
 const index = () => {
   const dispatch = useDispatch();
   const user = useSelector((state: any) => state.user.user);
   const router = useRouter();
+
+  const [cancellingBooking, setCancellingBooking] = useState<any>(null);
+
+  useEffect(() => {
+    if (user?.email) {
+      getuserbyemail(user.email).then((freshUser) => {
+        if (freshUser) {
+          if (!freshUser.token && user?.token) {
+            freshUser.token = user.token;
+          }
+          dispatch(setUser(freshUser));
+        }
+      }).catch(console.error);
+    }
+  }, []);
 
   const logout = () => {
     dispatch(clearUser());
@@ -214,57 +232,103 @@ const index = () => {
             <div className="bg-white rounded-xl shadow-lg p-6">
               <h2 className="text-2xl font-bold mb-6">My Bookings</h2>
               <div className="space-y-6">
-                {user?.bookings.map((booking: any, index: any) => (
-                  <div
-                    key={index}
-                    className="border rounded-lg p-4 hover:shadow-md transition-shadow"
-                  >
-                    <div className="flex items-start justify-between mb-4">
-                      <div className="flex items-center space-x-3">
-                        {booking?.type === "Flight" ? (
-                          <div className="bg-blue-100 p-2 rounded-lg">
-                            <Plane className="w-6 h-6 text-blue-600" />
-                          </div>
-                        ) : (
-                          <div className="bg-green-100 p-2 rounded-lg">
-                            <Building2 className="w-6 h-6 text-green-600" />
-                          </div>
-                        )}
-                        <div>
-                          <h3 className="font-semibold">{booking?.type}</h3>
-                          <p className="text-sm text-gray-500">
-                            Booking ID: {booking?.bookingId}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="font-semibold">
-                          ₹ {booking?.totalPrice.toLocaleString("en-IN")}
-                        </p>
-                        <p className="text-sm text-gray-500">{booking?.type}</p>
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap gap-4 text-sm text-gray-600">
-                      <div className="flex items-center space-x-1">
-                        <Calendar className="w-4 h-4" />
-                        <span>{formatDate(booking?.date)}</span>
-                      </div>
-                      <div className="flex items-center space-x-1">
-                        <MapPin className="w-4 h-4" />
-                        <span>{booking?.type}</span>
-                      </div>
-                      <div className="flex items-center space-x-1">
-                        <CreditCard className="w-4 h-4" />
-                        <span>Paid</span>
-                      </div>
-                    </div>
+                {(!user?.bookings || user.bookings.length === 0) ? (
+                  <div className="text-center py-8 text-gray-500">
+                    <p>You have no bookings yet.</p>
                   </div>
-                ))}
+                ) : (
+                  user?.bookings.map((booking: any, index: any) => {
+                    const isCancelled = booking?.bookingStatus === "CANCELLED";
+                    return (
+                      <div
+                        key={index}
+                        className={`border rounded-xl p-5 hover:shadow-md transition-shadow bg-white ${
+                          isCancelled ? "border-red-200 bg-red-50/20" : "border-gray-200"
+                        }`}
+                      >
+                        <div className="flex items-start justify-between mb-4">
+                          <div className="flex items-center space-x-3">
+                            {booking?.type === "Flight" ? (
+                              <div className="bg-blue-100 p-2.5 rounded-xl">
+                                <Plane className="w-6 h-6 text-blue-600" />
+                              </div>
+                            ) : (
+                              <div className="bg-green-100 p-2.5 rounded-xl">
+                                <Building2 className="w-6 h-6 text-green-600" />
+                              </div>
+                            )}
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <h3 className="font-semibold text-gray-900">{booking?.type} Booking</h3>
+                                {isCancelled ? (
+                                  <span className="bg-red-100 text-red-700 text-xs px-2.5 py-0.5 rounded-full font-semibold border border-red-200">
+                                    CANCELLED
+                                  </span>
+                                ) : (
+                                  <span className="bg-green-100 text-green-700 text-xs px-2.5 py-0.5 rounded-full font-semibold border border-green-200">
+                                    CONFIRMED
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-xs text-gray-500 mt-0.5">
+                                Ref: {booking?.id || booking?.bookingId}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <p className="font-bold text-gray-900 text-lg">
+                              ₹ {(booking?.originalAmount || booking?.totalPrice || 0).toLocaleString("en-IN")}
+                            </p>
+                            <p className="text-xs text-gray-500">
+                              {booking?.quantity} {booking?.type === "Flight" ? "Seat(s)" : "Room(s)"}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-gray-600 border-t pt-3">
+                          <div className="flex flex-wrap gap-4">
+                            <div className="flex items-center space-x-1 text-xs text-gray-500">
+                              <Calendar className="w-3.5 h-3.5" />
+                              <span>{formatDate(booking?.date)}</span>
+                            </div>
+                            <div className="flex items-center space-x-1 text-xs text-gray-500">
+                              <CreditCard className="w-3.5 h-3.5" />
+                              <span>{isCancelled ? "Refund Processing" : "Paid"}</span>
+                            </div>
+                          </div>
+
+                          {!isCancelled && (
+                            <button
+                              onClick={() => setCancellingBooking(booking)}
+                              className="text-xs font-semibold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1"
+                            >
+                              <AlertTriangle className="w-3.5 h-3.5" />
+                              <span>Cancel Booking</span>
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Refund Tracker for Cancelled Bookings */}
+                        {isCancelled && <RefundTracker booking={booking} />}
+                      </div>
+                    );
+                  })
+                )}
               </div>
             </div>
           </div>
         </div>
       </div>
+
+      {/* Cancellation Dialog Modal */}
+      {cancellingBooking && (
+        <CancellationDialog
+          isOpen={!!cancellingBooking}
+          onClose={() => setCancellingBooking(null)}
+          booking={cancellingBooking}
+          user={user}
+        />
+      )}
     </div>
   );
 };

@@ -41,6 +41,7 @@ import { Users, Ticket } from "lucide-react";
 import SignupDialog from "@/components/SignupDialog";
 import Loader from "@/components/Loader";
 import { setUser } from "@/store";
+import { ReviewSection } from "@/components/Reviews/ReviewSection";
 const BookFlightPage = () => {
   const router = useRouter();
   const { id } = router.query;
@@ -589,6 +590,17 @@ const BookFlightPage = () => {
               </div>
             </div>
           </div>
+
+          {/* Verified Flight Reviews & Ratings System */}
+          {flight && (
+            <div className="mt-8">
+              <ReviewSection
+                targetType="FLIGHT"
+                targetId={flight.id}
+                targetName={`${flight.flightName} (${flight.from} -> ${flight.to})`}
+              />
+            </div>
+          )}
         </div>
       </div>
     </div>

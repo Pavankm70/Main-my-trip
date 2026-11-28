@@ -1,40 +1,82 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/pages/api-reference/create-next-app).
+# MakeMyTour Frontend — Next.js 15 & React 19 Client
 
-## Getting Started
+The web client for **MakeMyTour**, an enterprise-grade full-stack travel booking application inspired by MakeMyTrip.
 
-First, run the development server:
+Built with **Next.js 15 (Pages Router)**, **React 19**, **TypeScript**, **Redux Toolkit**, and styled with **Tailwind CSS** and **Radix UI** primitives.
+
+---
+
+## 🛠️ Tech Stack
+
+- **Framework:** [Next.js 15](https://nextjs.org/)
+- **UI Library:** [React 19](https://react.dev/)
+- **Language:** [TypeScript](https://www.typescriptlang.org/)
+- **Styling:** [Tailwind CSS 3.4](https://tailwindcss.com/) & [PostCSS](https://postcss.org/)
+- **UI Primitives:** Radix UI components (Dialog, Dropdown Menu, Tabs, Avatar, Table, ScrollArea)
+- **Icons:** [Lucide React](https://lucide.dev/)
+- **State Management:** [Redux Toolkit](https://redux-toolkit.js.org/)
+- **HTTP Client:** [Axios](https://axios-http.com/) (configured with `withCredentials: true` and automated `X-CSRF-TOKEN` injection)
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+- **Node.js:** v18.x or higher
+- **npm:** v9.x or higher
+- **MakeMyTour Backend:** Running on `http://localhost:8080`
+
+### Installation
+
+```bash
+cd makemytour
+npm ci
+```
+
+### Development Server
+
+Run the development server on `http://localhost:3000`:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Production Build
 
-You can start editing the page by modifying `pages/index.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run build
+npm start
+```
 
-[API routes](https://nextjs.org/docs/pages/building-your-application/routing/api-routes) can be accessed on [http://localhost:3000/api/hello](http://localhost:3000/api/hello). This endpoint can be edited in `pages/api/hello.ts`.
+---
 
-The `pages/api` directory is mapped to `/api/*`. Files in this directory are treated as [API routes](https://nextjs.org/docs/pages/building-your-application/routing/api-routes) instead of React pages.
+## 🧭 Page Routes & Features
 
-This project uses [`next/font`](https://nextjs.org/docs/pages/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Route | Description |
+|---|---|
+| `/` | **Landing & Search:** Tabbed search for Flights and Hotels with origin/destination, dates, passenger and room pickers, and live search results. |
+| `/book-flight/[id]` | **Flight Checkout:** Dynamic seat selection, passenger detail input, fare summary calculation, and review section. |
+| `/book-hotel/[id]` | **Hotel Checkout:** Room booking, guest information input, night calculation, photo gallery, and verified reviews. |
+| `/profile` | **User Profile & Bookings:** View active and past bookings, access booking cancellation with live refund preview, and visual refund progress tracking. |
+| `/admin` | **Admin Dashboard:** Four management consoles: Flights inventory, Hotels inventory, Registered Users, and Refund request approvals/audit tracking. |
 
-## Learn More
+---
 
-To learn more about Next.js, take a look at the following resources:
+## 🧩 Key Components
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn-pages-router) - an interactive Next.js tutorial.
+### 1. Booking Cancellation & Refund
+- **`CancellationDialog.tsx`**: Reusable modal dialog presenting cancellation preview, calculation of refundable amounts based on 24h policies, policy terms, and reason selector.
+- **`RefundTracker.tsx`**: Interactive multi-stage visual timeline showing refund progression (`PENDING` ➔ `PROCESSED` ➔ `COMPLETED` / `REQUIRES_REVIEW`) with timestamps and policy details.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### 2. Customer Reviews & Ratings
+- **`Reviews/ReviewSection.tsx`**: Target-specific reviews container displaying aggregated score cards, rating distribution bar charts, and filtered review listings.
+- **`Reviews/ReviewCard.tsx`**: Individual review presentation card featuring star rating, stay date, photo gallery modal, verified booking badge, helpful upvote button, and administrative replies.
+- **`Reviews/ReviewFormDialog.tsx`**: Modal for submitting new reviews with star selection, review text, and image attachment (with client-side file size and format validation).
+- **`Reviews/ReportDialog.tsx`**: Community reporting modal to flag objectionable reviews with structured violation categories.
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/pages/building-your-application/deploying) for more details.
+### 3. API & Security Layer
+- **`src/api/index.js`**: Centralized Axios client configured with:
+  - Base URL default: `http://localhost:8080` (or `NEXT_PUBLIC_API_URL`)
+  - `withCredentials: true` ensuring `MK_SESSION` HttpOnly cookies are transmitted.
+  - Automatic injection of `X-CSRF-TOKEN` on all state-altering requests (`POST`, `PUT`, `DELETE`).

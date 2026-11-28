@@ -27,17 +27,17 @@ MakeMyTour is an enterprise-grade full-stack travel reservation platform inspire
 ### 1. Database Setup (MongoDB)
 
 1. Ensure your MongoDB instance is running.
-   - **Local instance:** `mongodb://localhost:27017/makemytrip`
+   - **Local instance:** `mongodb://localhost:27017/makemytrip_dev`
    - **MongoDB Atlas:** Obtain your connection string from the Atlas dashboard.
 2. Configure environment variables or use the default local fallback:
-   - If using Atlas or a custom URI, copy `.env.example` to `.env` or export `MONGODB_URI`:
+   - If using Atlas or a custom URI, copy `.env.example` to `.env` or set `MONGODB_URI`:
      ```bash
-     export MONGODB_URI="mongodb+srv://<username>:<password>@cluster0.mongodb.net/makemytrip?retryWrites=true&w=majority"
+     export MONGODB_URI="mongodb+srv://<username>:<password>@cluster0.mongodb.net/makemytrip_dev?retryWrites=true&w=majority"
      ```
 
 ### 2. Backend Setup & Startup (Spring Boot)
 
-1. Open a terminal and navigate to the root backend folder:
+1. Open a terminal and navigate to the backend folder:
    ```bash
    cd make-my-trip-clone-springboot-main
    ```
@@ -80,21 +80,40 @@ MakeMyTour is an enterprise-grade full-stack travel reservation platform inspire
 | `GET` | `/flight` | Fetch all available flights |
 | `GET` | `/hotel` | Fetch all available hotels |
 | `POST` | `/user/signup` | Register a new user |
-| `POST` | `/user/login` | Authenticate user credentials (JSON body) |
+| `POST` | `/user/login` | Authenticate user credentials (issues `MK_SESSION` cookie) |
+| `GET` | `/user/me` | Fetch active user session & CSRF token |
+| `POST` | `/user/logout` | Invalidate session & clear cookies |
 | `GET` | `/user/email?email=...` | Fetch user profile by email |
 | `POST` | `/user/edit?id=...` | Update user profile details |
 | `POST` | `/booking/flight` | Book flight seats |
 | `POST` | `/booking/hotel` | Book hotel rooms |
+| `GET` | `/booking/cancel/preview` | Preview refund amount for a booking |
+| `POST` | `/booking/cancel` | Cancel booking with atomic inventory restoration |
+| `GET` | `/booking/refunds` | Get user refunds list |
+| `GET` | `/booking/refunds/{refundId}` | Get single refund detail & timeline |
+| `GET` | `/reviews` | Get reviews for a flight or hotel |
+| `POST` | `/reviews` | Submit a review with rating and optional photos |
+| `POST` | `/reviews/{id}/vote` | Upvote a review |
+| `POST` | `/reviews/{id}/report` | Report an abusive review |
 | `GET` | `/admin/users` | List all registered users (Admin) |
 | `POST` | `/admin/flight` | Add a new flight (Admin) |
 | `PUT` | `/admin/flight/{id}` | Update existing flight (Admin) |
 | `POST` | `/admin/hotel` | Add a new hotel (Admin) |
 | `PUT` | `/admin/hotel/{id}` | Update existing hotel (Admin) |
+| `GET` | `/admin/refunds` | List all user refunds with audit trail (Admin) |
+| `PUT` | `/admin/refunds/{id}/status` | Update refund status with audit note (Admin) |
+| `GET` | `/admin/reviews` | Moderation queue for user reviews (Admin) |
+| `POST` | `/admin/reviews/{id}/action` | Approve/reject review (Admin) |
+| `POST` | `/admin/reviews/{id}/reply` | Official response to review (Admin) |
 
 ---
 
 ## Database Collections & Models
 
-- **`users`**: User credentials (BCrypt encrypted password), personal info, and embedded `bookings` array.
+- **`users`**: User credentials (BCrypt encrypted password), personal info, and embedded `bookings` array with status and refund metadata.
 - **`flight`**: Flight schedules, origin/destination cities, departure/arrival times, seat inventory, base fare.
 - **`hotels`**: Hotel details, location city, room inventory, price per night, amenities list.
+- **`reviews`**: Ratings (1-5 stars), text comments, verified booking flag, status, and attached photo paths.
+- **`review_reports`**: Moderation reports submitted by users for inappropriate reviews.
+- **`review_votes`**: Helpful vote tracking to ensure 1 vote per user per review.
+- **`review_replies`**: Official vendor/admin responses to customer reviews.

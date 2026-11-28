@@ -34,6 +34,8 @@ const SignupDialog = ({trigger}:any) => {
           password
         );
         dispatch(setUser(signin));
+        setopem(false);
+        clearform();
       } catch (error) {
         console.log(error);
       }

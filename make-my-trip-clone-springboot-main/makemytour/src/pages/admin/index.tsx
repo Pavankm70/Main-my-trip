@@ -28,7 +28,14 @@ import {
   editflight,
   edithotel,
   getuserbyemail,
+  getadminrefunds,
+  updateadminrefundstatus,
+  fetchAdminReportedReviews,
+  moderateReview,
+  moderateReviewReply,
 } from "@/api";
+import { ShieldAlert, EyeOff, CheckCircle, Trash2, XCircle, Star, Image as ImageIcon } from "lucide-react";
+import { useSelector } from "react-redux";
 import HotelList from "@/components/Hotel/Hotel";
 const mockFlights = [
   {
@@ -446,6 +453,573 @@ function AddEditFlight({ flight }: { flight: Flight | null }) {
   );
 }
 
+function AdminRefundManagement() {
+  const currentUser = useSelector((state: any) => state.user?.user);
+  const [refunds, setRefunds] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [selectedRefund, setSelectedRefund] = useState<any>(null);
+  const [newStatus, setNewStatus] = useState("");
+  const [adminNote, setAdminNote] = useState("");
+  const [updating, setUpdating] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [successMsg, setSuccessMsg] = useState("");
+
+  const fetchRefunds = async () => {
+    if (!currentUser?.id) return;
+    try {
+      setLoading(true);
+      setErrorMsg("");
+      const data = await getadminrefunds(currentUser.id);
+      setRefunds(data || []);
+    } catch (err: any) {
+      setErrorMsg(err.response?.data?.message || err.message || "Failed to load refund requests.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchRefunds();
+  }, [currentUser]);
+
+  const handleUpdateStatus = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedRefund || !newStatus || !currentUser?.id) return;
+    try {
+      setUpdating(true);
+      setErrorMsg("");
+      setSuccessMsg("");
+      await updateadminrefundstatus(currentUser.id, selectedRefund.refundId, newStatus, adminNote);
+      setSuccessMsg(`Refund ${selectedRefund.refundId} updated to ${newStatus}`);
+      setSelectedRefund(null);
+      setNewStatus("");
+      setAdminNote("");
+      await fetchRefunds();
+    } catch (err: any) {
+      setErrorMsg(err.response?.data?.message || err.message || "Failed to update refund status.");
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const filteredRefunds = statusFilter === "ALL"
+    ? refunds
+    : refunds.filter((r) => r.refundStatus === statusFilter);
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case "COMPLETED":
+        return <span className="bg-green-100 text-green-800 text-xs px-2.5 py-1 rounded font-semibold">COMPLETED</span>;
+      case "PROCESSED":
+        return <span className="bg-blue-100 text-blue-800 text-xs px-2.5 py-1 rounded font-semibold">PROCESSED</span>;
+      case "REQUIRES_REVIEW":
+        return <span className="bg-purple-100 text-purple-800 text-xs px-2.5 py-1 rounded font-semibold">REQUIRES REVIEW</span>;
+      case "FAILED":
+        return <span className="bg-red-100 text-red-800 text-xs px-2.5 py-1 rounded font-semibold">FAILED</span>;
+      case "PENDING":
+      default:
+        return <span className="bg-amber-100 text-amber-800 text-xs px-2.5 py-1 rounded font-semibold">PENDING</span>;
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center space-x-2">
+          <Label htmlFor="statusFilter">Filter Status:</Label>
+          <select
+            id="statusFilter"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="border rounded-md px-3 py-1.5 text-sm bg-white"
+          >
+            <option value="ALL">All Statuses ({refunds.length})</option>
+            <option value="PENDING">PENDING</option>
+            <option value="PROCESSED">PROCESSED</option>
+            <option value="COMPLETED">COMPLETED</option>
+            <option value="REQUIRES_REVIEW">REQUIRES_REVIEW</option>
+            <option value="FAILED">FAILED</option>
+          </select>
+        </div>
+        <Button onClick={fetchRefunds} variant="outline" size="sm">
+          {loading ? "Refreshing..." : "Refresh Refunds"}
+        </Button>
+      </div>
+
+      {errorMsg && (
+        <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded-md">
+          {errorMsg}
+        </div>
+      )}
+      {successMsg && (
+        <div className="p-3 bg-green-50 border border-green-200 text-green-700 text-sm rounded-md">
+          {successMsg}
+        </div>
+      )}
+
+      {loading ? (
+        <div className="py-8 text-center text-gray-500">Loading refund records...</div>
+      ) : filteredRefunds.length === 0 ? (
+        <div className="py-8 text-center text-gray-500 border rounded-md">
+          No refund requests found.
+        </div>
+      ) : (
+        <div className="border rounded-md overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Refund ID</TableHead>
+                <TableHead>User</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Original Amount</TableHead>
+                <TableHead>Refund Amount</TableHead>
+                <TableHead>Reason</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Action</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredRefunds.map((r, i) => (
+                <TableRow key={i}>
+                  <TableCell className="font-mono text-xs font-semibold text-blue-700">
+                    {r.refundId || "N/A"}
+                  </TableCell>
+                  <TableCell>
+                    <div className="text-xs">
+                      <p className="font-medium text-gray-900">{r.userName}</p>
+                      <p className="text-gray-500">{r.userEmail}</p>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <span className="text-xs font-semibold uppercase">{r.bookingType}</span>
+                  </TableCell>
+                  <TableCell className="text-xs">
+                    ₹ {Number(r.originalAmount || 0).toLocaleString("en-IN")}
+                  </TableCell>
+                  <TableCell className="text-xs font-bold text-green-700">
+                    ₹ {Number(r.refundAmount || 0).toLocaleString("en-IN")} ({r.refundPercentage}%)
+                  </TableCell>
+                  <TableCell className="text-xs max-w-xs truncate" title={r.cancellationReason}>
+                    {r.cancellationReason}
+                  </TableCell>
+                  <TableCell>{getStatusBadge(r.refundStatus)}</TableCell>
+                  <TableCell>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setSelectedRefund(r);
+                        setNewStatus(r.refundStatus || "PROCESSED");
+                        setAdminNote("");
+                      }}
+                      className="text-xs"
+                    >
+                      Update Status
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+
+      {/* Admin Status Update Modal */}
+      {selectedRefund && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4">
+            <h3 className="text-lg font-bold text-gray-900">
+              Update Refund Status: {selectedRefund.refundId}
+            </h3>
+            <p className="text-xs text-gray-500">
+              User: {selectedRefund.userName} ({selectedRefund.userEmail}) | Amount: ₹ {selectedRefund.refundAmount}
+            </p>
+
+            <form onSubmit={handleUpdateStatus} className="space-y-4">
+              <div>
+                <Label htmlFor="newStatus">New Status</Label>
+                <select
+                  id="newStatus"
+                  value={newStatus}
+                  onChange={(e) => setNewStatus(e.target.value)}
+                  className="w-full border rounded-md px-3 py-2 text-sm bg-white mt-1"
+                  required
+                >
+                  <option value="PENDING">PENDING</option>
+                  <option value="PROCESSED">PROCESSED (Approved / Processing)</option>
+                  <option value="COMPLETED">COMPLETED (Confirmed)</option>
+                  <option value="REQUIRES_REVIEW">REQUIRES_REVIEW (Manual Check)</option>
+                  <option value="FAILED">FAILED (Rejected / Error)</option>
+                </select>
+              </div>
+
+              <div>
+                <Label htmlFor="adminNote">Administrative Note (Optional)</Label>
+                <Textarea
+                  id="adminNote"
+                  value={adminNote}
+                  onChange={(e) => setAdminNote(e.target.value)}
+                  placeholder="e.g., Bank transaction simulated / verified"
+                  rows={2}
+                  className="mt-1 text-sm"
+                />
+              </div>
+
+              <div className="flex justify-end space-x-2 pt-2 border-t">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setSelectedRefund(null)}
+                  disabled={updating}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={updating}>
+                  {updating ? "Saving..." : "Save Status"}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AdminReviewModeration() {
+  const [reports, setReports] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [statusFilter, setStatusFilter] = useState("PENDING");
+  const [actionModal, setActionModal] = useState<{
+    contentId: string;
+    contentType: "REVIEW" | "REPLY";
+    action: "APPROVE" | "HIDE" | "DELETE" | "DISMISS";
+    targetTitle?: string;
+  } | null>(null);
+  const [actionNotes, setActionNotes] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  const loadReports = async () => {
+    setLoading(true);
+    try {
+      const data = await fetchAdminReportedReviews(statusFilter === "ALL" ? "" : statusFilter);
+      setReports(data || []);
+    } catch (err: any) {
+      console.error("Error loading moderation reports", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadReports();
+  }, [statusFilter]);
+
+  const handleExecuteAction = async () => {
+    if (!actionModal) return;
+    setSubmitting(true);
+    setMessage(null);
+    try {
+      if (actionModal.contentType === "REVIEW") {
+        await moderateReview(actionModal.contentId, actionModal.action, actionNotes);
+      } else {
+        await moderateReviewReply(actionModal.contentId, actionModal.action, actionNotes);
+      }
+      setMessage({ type: "success", text: `Action "${actionModal.action}" executed successfully.` });
+      setActionModal(null);
+      setActionNotes("");
+      loadReports();
+    } catch (err: any) {
+      setMessage({
+        type: "error",
+        text: err?.response?.data?.message || err?.message || "Failed to execute moderation action.",
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Top Filter Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 bg-gray-50 rounded-xl border border-gray-100">
+        <div className="flex items-center space-x-2">
+          <ShieldAlert className="w-5 h-5 text-red-600" />
+          <span className="font-bold text-gray-800 text-sm">Reported Content Feed</span>
+          <span className="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded-full font-semibold">
+            {reports.length}
+          </span>
+        </div>
+
+        <div className="flex items-center space-x-2">
+          <span className="text-xs font-semibold text-gray-600">Status:</span>
+          {["PENDING", "RESOLVED", "DISMISSED", "ALL"].map((st) => (
+            <button
+              key={st}
+              onClick={() => setStatusFilter(st)}
+              className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
+                statusFilter === st
+                  ? "bg-blue-600 text-white"
+                  : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-100"
+              }`}
+            >
+              {st}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {message && (
+        <div
+          className={`p-3 rounded-lg text-xs font-semibold ${
+            message.type === "success"
+              ? "bg-green-50 text-green-700 border border-green-200"
+              : "bg-red-50 text-red-700 border border-red-200"
+          }`}
+        >
+          {message.text}
+        </div>
+      )}
+
+      {/* Reports Table */}
+      {loading ? (
+        <div className="py-12 text-center text-gray-400 text-sm">Loading reported content...</div>
+      ) : reports.length === 0 ? (
+        <div className="py-12 text-center text-gray-400 text-sm bg-gray-50 rounded-xl border border-dashed border-gray-200">
+          No reports found for status: {statusFilter}
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {reports.map((item, idx) => {
+            const rep = item.report;
+            const content = item.content;
+            const isReview = rep.contentType === "REVIEW";
+
+            return (
+              <div
+                key={rep.id || idx}
+                className="p-5 bg-white rounded-xl border border-gray-200 shadow-sm space-y-3"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-gray-100 gap-2">
+                  <div className="flex items-center space-x-3 text-xs">
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full font-bold ${
+                        isReview ? "bg-purple-100 text-purple-700" : "bg-cyan-100 text-cyan-700"
+                      }`}
+                    >
+                      {rep.contentType}
+                    </span>
+                    <span className="font-semibold text-red-600">
+                      Reason: {rep.reason}
+                    </span>
+                    <span className="text-gray-400">·</span>
+                    <span className="text-gray-500">
+                      Reported by: {rep.reporterEmail || rep.reporterUserId}
+                    </span>
+                    <span className="text-gray-400">·</span>
+                    <span className="text-gray-400">
+                      {rep.createdAt ? new Date(rep.createdAt).toLocaleString() : ""}
+                    </span>
+                  </div>
+
+                  <span
+                    className={`text-xs px-2 py-0.5 rounded font-semibold self-start sm:self-auto ${
+                      rep.status === "PENDING"
+                        ? "bg-amber-100 text-amber-800"
+                        : rep.status === "RESOLVED"
+                        ? "bg-green-100 text-green-800"
+                        : "bg-gray-100 text-gray-800"
+                    }`}
+                  >
+                    {rep.status}
+                  </span>
+                </div>
+
+                {/* Details provided by reporter */}
+                {rep.details && (
+                  <div className="bg-red-50/60 p-2.5 rounded-lg text-xs text-red-800 border border-red-100">
+                    <span className="font-bold">Reporter Note: </span>
+                    {rep.details}
+                  </div>
+                )}
+
+                {/* The reported content */}
+                {content ? (
+                  <div className="bg-gray-50 p-4 rounded-xl text-xs space-y-2 border border-gray-100">
+                    <div className="flex items-center justify-between text-gray-600">
+                      <div className="flex items-center space-x-2">
+                        <span className="font-bold text-gray-900">
+                          {content.userFullName || content.userEmail || "User"}
+                        </span>
+                        {isReview && content.rating && (
+                          <span className="flex items-center space-x-1 text-yellow-500 font-semibold">
+                            <span>{content.rating}</span>
+                            <Star className="w-3 h-3 fill-current" />
+                          </span>
+                        )}
+                        {content.targetName && (
+                          <span className="text-gray-500">for {content.targetName}</span>
+                        )}
+                      </div>
+                      <span className="text-gray-400">
+                        Status: <strong className="text-gray-700">{content.status}</strong>
+                      </span>
+                    </div>
+
+                    {isReview && content.title && (
+                      <div className="font-bold text-gray-900">{content.title}</div>
+                    )}
+                    <p className="text-gray-800 whitespace-pre-line">
+                      {isReview ? content.comment : content.replyText}
+                    </p>
+
+                    {/* Photos if any */}
+                    {isReview && content.photos && content.photos.length > 0 && (
+                      <div className="flex flex-wrap gap-2 pt-2">
+                        {content.photos.map((ph: string, pIdx: number) => {
+                          const fullUrl = ph.startsWith("http")
+                            ? ph
+                            : `${process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8080"}${ph}`;
+                          return (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              key={pIdx}
+                              src={fullUrl}
+                              alt="Review image"
+                              className="w-16 h-16 object-cover rounded-lg border border-gray-200"
+                            />
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="text-xs text-gray-400 italic">
+                    Reported content has been permanently deleted or is unavailable.
+                  </div>
+                )}
+
+                {/* Moderation Action Buttons */}
+                {rep.status === "PENDING" && content && (
+                  <div className="flex flex-wrap items-center justify-end gap-2 pt-2 text-xs">
+                    <button
+                      onClick={() =>
+                        setActionModal({
+                          contentId: rep.contentId,
+                          contentType: rep.contentType,
+                          action: "APPROVE",
+                          targetTitle: content.title || "Content",
+                        })
+                      }
+                      className="px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold transition flex items-center space-x-1"
+                    >
+                      <CheckCircle className="w-3.5 h-3.5" />
+                      <span>Approve (Keep)</span>
+                    </button>
+
+                    <button
+                      onClick={() =>
+                        setActionModal({
+                          contentId: rep.contentId,
+                          contentType: rep.contentType,
+                          action: "HIDE",
+                          targetTitle: content.title || "Content",
+                        })
+                      }
+                      className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-semibold transition flex items-center space-x-1"
+                    >
+                      <EyeOff className="w-3.5 h-3.5" />
+                      <span>Hide Content</span>
+                    </button>
+
+                    <button
+                      onClick={() =>
+                        setActionModal({
+                          contentId: rep.contentId,
+                          contentType: rep.contentType,
+                          action: "DELETE",
+                          targetTitle: content.title || "Content",
+                        })
+                      }
+                      className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold transition flex items-center space-x-1"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete Content</span>
+                    </button>
+
+                    <button
+                      onClick={() =>
+                        setActionModal({
+                          contentId: rep.contentId,
+                          contentType: rep.contentType,
+                          action: "DISMISS",
+                          targetTitle: content.title || "Content",
+                        })
+                      }
+                      className="px-3 py-1.5 bg-gray-500 hover:bg-gray-600 text-white rounded-lg font-semibold transition flex items-center space-x-1"
+                    >
+                      <XCircle className="w-3.5 h-3.5" />
+                      <span>Dismiss Report</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Moderation Action Modal */}
+      {actionModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <h3 className="text-lg font-bold text-gray-900">
+              Confirm Moderation: {actionModal.action}
+            </h3>
+            <p className="text-xs text-gray-600">
+              Are you sure you want to execute <strong>{actionModal.action}</strong> on this {actionModal.contentType.toLowerCase()}?
+            </p>
+
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 mb-1">
+                Admin Notes (optional)
+              </label>
+              <textarea
+                value={actionNotes}
+                onChange={(e) => setActionNotes(e.target.value)}
+                placeholder="Audit explanation for this moderation action..."
+                rows={3}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
+              />
+            </div>
+
+            <div className="flex items-center justify-end space-x-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setActionModal(null)}
+                disabled={submitting}
+                className="px-4 py-2 text-xs font-semibold text-gray-600 hover:text-gray-800 transition"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleExecuteAction}
+                disabled={submitting}
+                className="px-5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition disabled:opacity-50"
+              >
+                {submitting ? "Executing..." : "Confirm Action"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState("flights");
   const [selectedFlight, setSelectedFlight] = useState(null);
@@ -455,10 +1029,12 @@ export default function AdminDashboard() {
     <div className="container mx-auto p-4 bg-white max-w-full">
       <h1 className="text-3xl font-bold mb-6 ">Admin Dashboard</h1>
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-3  text-black">
+        <TabsList className="grid w-full grid-cols-5 text-black">
           <TabsTrigger value="flights">Flights</TabsTrigger>
           <TabsTrigger value="hotels">Hotels</TabsTrigger>
           <TabsTrigger value="users">Users</TabsTrigger>
+          <TabsTrigger value="refunds">Refunds</TabsTrigger>
+          <TabsTrigger value="reviews">Review Moderation</TabsTrigger>
         </TabsList>
         <TabsContent value="flights">
           <Card>
@@ -500,6 +1076,32 @@ export default function AdminDashboard() {
             </CardHeader>
             <CardContent>
               <UserSearch />
+            </CardContent>
+          </Card>
+        </TabsContent>
+        <TabsContent value="refunds">
+          <Card>
+            <CardHeader>
+              <CardTitle>Refund & Cancellation Management</CardTitle>
+              <CardDescription>
+                Review booking cancellations, inspect refund policy calculations, and update status.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <AdminRefundManagement />
+            </CardContent>
+          </Card>
+        </TabsContent>
+        <TabsContent value="reviews">
+          <Card>
+            <CardHeader>
+              <CardTitle>Review & Rating Moderation</CardTitle>
+              <CardDescription>
+                Inspect reported reviews and replies, audit content violations, and execute moderation actions.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <AdminReviewModeration />
             </CardContent>
           </Card>
         </TabsContent>

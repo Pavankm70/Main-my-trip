@@ -31,3 +31,18 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Secrets and Environment Files ###
+.env
+.env.*
+*.env
+*.env.local
+*.env.development
+*.env.production
+!**/.env.example
+
+# Uploaded review images (ignore user uploads while keeping directory structure)
+uploads/*
+!uploads/**/.gitkeep
+**/uploads/*
+!**/uploads/**/.gitkeep
