@@ -12,7 +12,11 @@ const Myapp = ({ Component, pageProps }: AppProps) => {
   useEffect(() => {
     const storeduser = localStorage.getItem("user");
     if (storeduser) {
-      store.dispatch(setUser(JSON.parse(storeduser)));
+      try {
+        store.dispatch(setUser(JSON.parse(storeduser)));
+      } catch {
+        localStorage.removeItem("user");
+      }
     }
   }, []);
   return (

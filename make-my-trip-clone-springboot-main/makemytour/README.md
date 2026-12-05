@@ -77,6 +77,6 @@ npm start
 
 ### 3. API & Security Layer
 - **`src/api/index.js`**: Centralized Axios client configured with:
-  - Base URL default: `http://localhost:8080` (or `NEXT_PUBLIC_API_URL`)
+  - Base URL default: `http://localhost:8080` (or `NEXT_PUBLIC_BACKEND_URL`)
   - `withCredentials: true` ensuring `MK_SESSION` HttpOnly cookies are transmitted.
   - Automatic injection of `X-CSRF-TOKEN` on all state-altering requests (`POST`, `PUT`, `DELETE`).

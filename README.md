@@ -292,7 +292,8 @@ REFUND_PERCENTAGE=50.0
 ### Health & Public APIs
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
-| `GET` | `/` | Public | System health check |
+| `GET` | `/` | Public | Basic root status message |
+| `GET` | `/health` | Public | Structured JSON health check (`status`, `service`, `timestamp`) |
 | `GET` | `/flight` | Public | List all available flights |
 | `GET` | `/hotel` | Public | List all available hotels |
 
