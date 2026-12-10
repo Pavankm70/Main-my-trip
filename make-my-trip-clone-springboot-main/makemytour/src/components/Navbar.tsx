@@ -13,18 +13,33 @@ import {
 import { Button } from "./ui/button";
 import { Avatar, AvatarFallback } from "./ui/avatar";
 import { clearUser } from "@/store";
+import { logoutUser } from "@/api";
 import { useRouter } from "next/navigation";
 const Navbar = () => {
   const dispatch = useDispatch();
   const user = useSelector((state: any) => state.user.user);
   const router = useRouter();
-  const logout = () => {
-    dispatch(clearUser());
+  const logout = async () => {
+    try {
+      await logoutUser();
+    } finally {
+      dispatch(clearUser());
+    }
   };
   return (
     <header className=" backdrop-blur-md py-4 sticky top-0 z-50">
       <div className="container mx-auto px-4 flex items-center justify-between">
-        <div className="flex items-center space-x-2 text-white">
+        <div
+          onClick={() => router.push("/")}
+          className="flex items-center space-x-2 text-white cursor-pointer"
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              router.push("/");
+            }
+          }}
+        >
           <Plane className="w-8 h-8 text-red-500" />
           <span className="text-2xl font-bold text-black">MakeMyTour</span>
         </div>
