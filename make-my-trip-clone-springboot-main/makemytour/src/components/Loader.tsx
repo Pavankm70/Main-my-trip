@@ -1,10 +1,16 @@
-import { Loader2 } from "lucide-react";
+import { Loader2, Plane } from "lucide-react";
 import React from "react";
 
 const Loader = () => {
   return (
-    <div className="flex items-center justify-center h-screen">
-      <Loader2 className="animate-spin w-16 h-16 text-blue-600" />
+    <div className="flex flex-col items-center justify-center min-h-[70vh] space-y-4">
+      <div className="relative flex items-center justify-center">
+        <Loader2 className="animate-spin w-14 h-14 text-blue-600" />
+        <Plane className="w-5 h-5 text-blue-600 absolute" />
+      </div>
+      <p className="text-sm font-medium text-slate-500 animate-pulse">
+        Loading your travel experience...
+      </p>
     </div>
   );
 };
